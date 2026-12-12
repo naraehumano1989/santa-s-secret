@@ -20,6 +20,22 @@ export function assignmentMessage(group, santa, kid) {
   };
 }
 
+export function changeMessage(group, santa, kid) {
+  const link = personalLink(santa);
+  return {
+    kind: 'cambio',
+    subject: `🔄 Cambio en tu niñ@ bueno invisible de "${group.name}"`,
+    templateSid: process.env.TWILIO_TPL_ASIGNACION || undefined,
+    vars: { 1: santa.name, 2: kid.name, 3: link },
+    text:
+      `🔄 ¡Hola ${santa.name}! Hubo un cambio en el sorteo de "${group.name}".\n\n` +
+      `Tu nuevo niñ@ bueno invisible es: *${kid.name}* 🤫\n` +
+      `(El anterior ya no vale.)\n\n` +
+      `Mirá lo que pidió acá:\n${link}`,
+    sms: `Cambio en el sorteo: tu nuevo niñ@ invisible es ${kid.name}. Lista: ${link}`,
+  };
+}
+
 export function reminderMessage(group, santa, kid, kidWishes, date = new Date()) {
   const link = personalLink(santa);
   const wishes = kidWishes.map(withLink);

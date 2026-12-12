@@ -93,3 +93,5 @@ code { background: #f6eee5; padding: 8px 10px; border-radius: 8px; font-size: 0.
 .badge.wait { background: #fff6dc; color: #8a6200; }
 .resend { display: flex; flex-direction: column; gap: 8px; background: #faf5ee; border: 1px solid var(--line); border-radius: 10px; padding: 12px; }
 .small-seg button { padding: 7px 8px; font-size: 0.85rem; }
+.actions-col { flex-direction: column; align-items: stretch; gap: 6px; }
+.actions-col button { white-space: nowrap; }

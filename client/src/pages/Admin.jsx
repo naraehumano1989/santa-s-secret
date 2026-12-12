@@ -3,10 +3,11 @@ import { api, appLink } from '../api.js';
 
 const CHANNEL_LABEL = { whatsapp: 'WhatsApp', sms: 'SMS', email: 'Email' };
 
-function NotificationBadge({ n, pending }) {
+function NotificationBadge({ n, pending, reroll }) {
+  if (reroll) return <span className="badge wait">⏳ cambio de niñ@ en cola</span>;
   if (pending) return <span className="badge wait">⏳ envío en cola</span>;
   if (!n) return null;
-  const what = n.kind === 'asignacion' ? 'aviso' : 'recordatorio';
+  const what = { asignacion: 'aviso', cambio: 'cambio de niñ@', recordatorio: 'recordatorio' }[n.kind] || 'aviso';
   return n.status === 'ok' ? (
     <span className="badge ok">📨 {what} enviado</span>
   ) : (
@@ -143,7 +144,7 @@ export default function Admin({ adminToken }) {
                 <div>
                   <strong>{p.name}</strong>
                   <div>
-                    <NotificationBadge n={p.lastNotification} pending={p.pending} />
+                    <NotificationBadge n={p.lastNotification} pending={p.pending} reroll={p.rerollPending} />
                   </div>
                 </div>
                 {!locked && (
@@ -156,9 +157,26 @@ export default function Admin({ adminToken }) {
                   </button>
                 )}
                 {data.drawnAt && (
-                  <button className="ghost" onClick={() => setOpenResend(openResend === p.id ? null : p.id)}>
-                    {openResend === p.id ? 'Cerrar' : 'Reenviar su niñ@'}
-                  </button>
+                  <div className="row actions-col">
+                    <button className="ghost" onClick={() => setOpenResend(openResend === p.id ? null : p.id)}>
+                      {openResend === p.id ? 'Cerrar' : 'Reenviar su niñ@'}
+                    </button>
+                    <button
+                      className="ghost"
+                      disabled={busy || p.rerollPending}
+                      onClick={() =>
+                        run(
+                          () => api.requestReroll(adminToken, p.id),
+                          `Se le va a asignar otro niñ@ a ${p.name}, sin que vos sepas cuál.\n\n` +
+                            'Para que el sorteo siga cerrando, puede que también cambie el niñ@ de una o dos personas más. ' +
+                            'A cada afectado le llega un aviso con su niñ@ nuevo. ¿Seguimos?',
+                          `Listo: el cambio para ${p.name} quedó en cola.`
+                        )
+                      }
+                    >
+                      Cambiar su niñ@
+                    </button>
+                  </div>
                 )}
               </div>
               {data.drawnAt && openResend === p.id && (

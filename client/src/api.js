@@ -33,6 +33,7 @@ export const api = {
   removeParticipant: (t, pid) => rpc('admin_remove', { p_admin: t, p_pid: pid }),
   resend: (t, pid, channel, contact) =>
     rpc('admin_resend', { p_admin: t, p_pid: pid, p_channel: channel, p_contact: contact || null }),
+  requestReroll: (t, pid) => rpc('admin_request_reroll', { p_admin: t, p_pid: pid }),
   requestDraw: (t) => rpc('admin_request_draw', { p_admin: t }),
   requestReminder: (t) => rpc('admin_request_reminder', { p_admin: t }),
 

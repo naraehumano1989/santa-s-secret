@@ -8,6 +8,12 @@ Sorteo de amigo invisible: cada santa sabe quién es su niñ@, pero el niñ@ no 
 - Cada uno arma su lista de deseos. Si un deseo no tiene link, se arma una búsqueda en Mercado Libre.
 - Recordatorio mensual (día 1, de junio a diciembre, desde las 10:00 de Argentina) con el nombre del niñ@, lo que pidió y 3 ideas generales con links.
 
+## Panel del organizador
+- Ve solo los **nombres** y si el aviso llegó o falló. No ve contactos, listas de deseos ni a quién le tocó quién.
+- **Reenviar su niñ@**: le vuelve a mandar a esa persona su niñ@ por WhatsApp, SMS o email (puede cargar un contacto nuevo). El organizador no ve el contenido.
+- **Cambiar su niñ@**: le asigna otro niñ@ a esa persona. Para que el sorteo siga cerrando intenta un intercambio con otro santa; si no se puede, rota entre tres o re-sortea. A cada afectado le llega un aviso de cambio.
+- Los envíos quedan "en cola" hasta que corre el worker (Actions → "Sorteos y recordatorios" → Run workflow).
+
 ## Cómo está armado (todo gratis)
 
 | Pieza | Dónde corre | Qué hace |

@@ -64,6 +64,10 @@ create table if not exists public.reminder_runs (
   ran_at  timestamptz not null default now()
 );
 
+-- Cambios de niñ@ pedidos por el organizador (los procesa el worker)
+alter table public.participants add column if not exists reroll_requested_at timestamptz;
+alter table public.participants add column if not exists assignment_changed boolean not null default false;
+
 alter table public.groups        enable row level security;
 alter table public.participants  enable row level security;
 alter table public.wishes        enable row level security;
@@ -175,7 +179,8 @@ begin
         'channel', p.channel,
         'hasPhone', p.phone is not null,
         'hasEmail', p.email is not null,
-        'pending', p.assigned_to_id is not null and p.notified_assignment_at is null,
+        'pending', (p.assigned_to_id is not null and p.notified_assignment_at is null) or p.reroll_requested_at is not null,
+        'rerollPending', p.reroll_requested_at is not null,
         'lastNotification', (
           select json_build_object('kind', n.kind, 'status', n.status, 'at', n.created_at)
           from public.notifications n where n.participant_id = p.id
@@ -229,6 +234,21 @@ begin
          email = coalesce(v_email, email),
          notified_assignment_at = null
    where id = p.id;
+end $$;
+
+-- Pide cambiarle el niñ@ a un santa. El worker elige el nuevo (y ajusta a otros si hace falta) y avisa a los afectados.
+create or replace function public.admin_request_reroll(p_admin text, p_pid uuid)
+returns void language plpgsql security definer
+set search_path = public, extensions
+as $$
+declare g public.groups; p public.participants;
+begin
+  select * into g from public.groups where admin_token = p_admin;
+  if not found then raise exception 'Link de administración inválido.'; end if;
+  select * into p from public.participants where id = p_pid and group_id = g.id;
+  if not found then raise exception 'Participante no encontrado.'; end if;
+  if p.assigned_to_id is null then raise exception 'Primero hay que hacer el sorteo.'; end if;
+  update public.participants set reroll_requested_at = now() where id = p.id;
 end $$;
 
 create or replace function public.admin_remove(p_admin text, p_pid uuid)
@@ -329,7 +349,7 @@ end $$;
 -- ---------- Permisos ----------
 revoke all on function public.create_group(text), public.get_group(text),
   public.join_group(text, text, text, text, text, text), public.admin_get(text),
-  public.admin_remove(text, uuid), public.admin_resend(text, uuid, text, text), public.admin_request_draw(text),
+  public.admin_remove(text, uuid), public.admin_resend(text, uuid, text, text), public.admin_request_reroll(text, uuid), public.admin_request_draw(text),
   public.admin_request_reminder(text), public.me_get(text),
   public.add_wish(text, text, text), public.remove_wish(text, uuid) from public;
 
@@ -339,7 +359,7 @@ begin
     grant usage on schema public to anon;
     grant execute on function public.create_group(text), public.get_group(text),
       public.join_group(text, text, text, text, text, text), public.admin_get(text),
-      public.admin_remove(text, uuid), public.admin_resend(text, uuid, text, text), public.admin_request_draw(text),
+      public.admin_remove(text, uuid), public.admin_resend(text, uuid, text, text), public.admin_request_reroll(text, uuid), public.admin_request_draw(text),
       public.admin_request_reminder(text), public.me_get(text),
       public.add_wish(text, text, text), public.remove_wish(text, uuid) to anon;
   end if;
