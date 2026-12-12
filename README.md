@@ -96,7 +96,7 @@ npm test                                  # tests del sorteo
 
 ## A tener en cuenta
 - **Supabase gratis pausa el proyecto tras 7 días sin uso.** El worker se conecta cada 15 minutos y eso lo mantiene activo.
-- **GitHub apaga los workflows programados de repos públicos tras 60 días sin actividad.** El paso `keepalive-workflow` lo evita.
+- **GitHub apaga los workflows programados de repos públicos tras 60 días sin actividad.** El último paso del worker vuelve a habilitar el workflow por la API y así reinicia ese contador.
 - Los links (`#/admin/...`, `#/p/...`) funcionan como contraseña: quien tiene el link entra. El del organizador no se comparte.
 - Las tablas tienen RLS sin políticas. La clave pública solo puede usar las funciones de `schema.sql`, y cada una valida el token.
 

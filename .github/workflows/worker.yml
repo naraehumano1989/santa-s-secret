@@ -52,5 +52,10 @@ jobs:
         run: node run.js
 
       # En repos públicos GitHub apaga los workflows programados tras 60 días sin actividad.
-      # Esto lo mantiene vivo (los recordatorios van de junio a diciembre).
-      - uses: gautamkrishnar/keepalive-workflow@v2
+      # Volver a "habilitar" el workflow por la API reinicia ese contador (recordatorios jun–dic).
+      - name: Mantener activo el cron
+        if: always()
+        continue-on-error: true
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: gh api -X PUT "repos/${{ github.repository }}/actions/workflows/worker.yml/enable" && echo "keepalive ok"
