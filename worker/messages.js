@@ -16,6 +16,7 @@ export function assignmentMessage(group, santa, kid) {
       `Tu niñ@ bueno invisible es: *${kid.name}* 🤫\n\n` +
       `Mirá lo que pidió y cargá tu propia lista de deseos acá:\n${link}\n\n` +
       `¡No se lo cuentes a nadie!`,
+    sms: `${santa.name}: tu niñ@ invisible es ${kid.name}. Lista: ${link}`,
   };
 }
 
@@ -40,5 +41,6 @@ export function reminderMessage(group, santa, kid, kidWishes, date = new Date())
       `🎁 Lo que pidió:\n${wishLines}\n\n` +
       `💡 Ideas generales:\n${ideaLines}\n\n` +
       `Todo actualizado en: ${link}`,
+    sms: `Recordatorio: tu niñ@ invisible es ${kid.name}. Lista e ideas: ${link}`,
   };
 }

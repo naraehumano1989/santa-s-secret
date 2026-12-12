@@ -18,6 +18,17 @@ const mailer = env.SMTP_HOST
 /** En Argentina los SMS a celulares van sin el 9 (+54 11...), aunque WhatsApp sí lo usa (+54 9 11...). */
 export const smsNumber = (phone) => (phone || '').replace(/^\+549(\d{10})$/, '+54$1');
 
+/** Deja el texto en el alfabeto GSM-7 (160 caracteres por parte) para que el SMS salga más barato. */
+export const gsmText = (t) =>
+  (t || '')
+    .replace(/ñ/g, '\u0001').replace(/Ñ/g, '\u0002')
+    .normalize('NFD').replace(/[\u0300-\u036f]/g, '')
+    .replace(/\u0001/g, 'ñ').replace(/\u0002/g, 'Ñ')
+    .replace(/[¡¿]/g, '')
+    .replace(/[^\x0A\x0D\x20-\x7EñÑ]/g, '')
+    .replace(/[ \t]+/g, ' ')
+    .trim();
+
 export const simulationInfo = () => ({ twilio: !twilioClient, email: !mailer });
 
 /**
@@ -37,7 +48,7 @@ export async function send(db, p, msg) {
           .messageId;
       }
     } else if (!twilioClient) {
-      console.log(`\n[SIMULACIÓN ${p.channel} → ${p.phone}]\n${msg.text}\n`);
+      console.log(`\n[SIMULACIÓN ${p.channel} → ${p.phone}]\n${p.channel === 'sms' ? gsmText(msg.sms || msg.text) : msg.text}\n`);
       detail = 'simulado';
     } else if (p.channel === 'whatsapp') {
       const params = { from: `whatsapp:${env.TWILIO_WHATSAPP_FROM}`, to: `whatsapp:${p.phone}` };
@@ -49,7 +60,7 @@ export async function send(db, p, msg) {
       }
       detail = (await twilioClient.messages.create(params)).sid;
     } else {
-      detail = (await twilioClient.messages.create({ from: env.TWILIO_SMS_FROM, to: smsNumber(p.phone), body: msg.text })).sid;
+      detail = (await twilioClient.messages.create({ from: env.TWILIO_SMS_FROM, to: smsNumber(p.phone), body: gsmText(msg.sms || msg.text) })).sid;
     }
   } catch (err) {
     status = 'error';
