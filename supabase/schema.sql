@@ -152,6 +152,7 @@ begin
   return json_build_object('token', v_token);
 end $$;
 
+-- El organizador solo ve nombres y el estado del aviso: ni contactos, ni el niñ@ del año pasado, ni asignaciones.
 create or replace function public.admin_get(p_admin text)
 returns json language plpgsql security definer
 set search_path = public, extensions
@@ -172,10 +173,11 @@ begin
         'id', p.id,
         'name', p.name,
         'channel', p.channel,
-        'contact', coalesce(p.phone, p.email),
-        'lastYearName', coalesce(p.last_year_name, ''),
+        'hasPhone', p.phone is not null,
+        'hasEmail', p.email is not null,
+        'pending', p.assigned_to_id is not null and p.notified_assignment_at is null,
         'lastNotification', (
-          select json_build_object('kind', n.kind, 'status', n.status, 'detail', n.detail, 'at', n.created_at)
+          select json_build_object('kind', n.kind, 'status', n.status, 'at', n.created_at)
           from public.notifications n where n.participant_id = p.id
           order by n.created_at desc limit 1
         )
@@ -183,6 +185,50 @@ begin
       from public.participants p where p.group_id = g.id
     ), '[]'::json)
   );
+end $$;
+
+-- Reenvía a un participante el aviso con su niñ@, por el canal que elija el organizador.
+-- Si se pasa un contacto nuevo, lo guarda. El organizador nunca ve el contenido.
+create or replace function public.admin_resend(p_admin text, p_pid uuid, p_channel text, p_contact text default null)
+returns void language plpgsql security definer
+set search_path = public, extensions
+as $$
+declare
+  g public.groups; p public.participants;
+  v_phone text; v_email text;
+begin
+  select * into g from public.groups where admin_token = p_admin;
+  if not found then raise exception 'Link de administración inválido.'; end if;
+  select * into p from public.participants where id = p_pid and group_id = g.id;
+  if not found then raise exception 'Participante no encontrado.'; end if;
+  if p.assigned_to_id is null then raise exception 'Primero hay que hacer el sorteo.'; end if;
+  if p_channel not in ('whatsapp', 'sms', 'email') then raise exception 'Elegí WhatsApp, SMS o email.'; end if;
+
+  if coalesce(trim(p_contact), '') <> '' then
+    if p_channel = 'email' then
+      v_email := trim(p_contact);
+      if v_email !~ '^\S+@\S+\.\S+$' then raise exception 'El email no es válido.'; end if;
+    else
+      v_phone := regexp_replace(p_contact, '[\s()-]', '', 'g');
+      if v_phone !~ '^\+[0-9]{8,15}$' then
+        raise exception 'El teléfono tiene que tener código de país, ej: +5491123456789';
+      end if;
+    end if;
+  end if;
+
+  if p_channel = 'email' and coalesce(v_email, p.email) is null then
+    raise exception 'No hay email de %. Escribilo para enviarle.', p.name;
+  end if;
+  if p_channel <> 'email' and coalesce(v_phone, p.phone) is null then
+    raise exception 'No hay teléfono de %. Escribilo para enviarle.', p.name;
+  end if;
+
+  update public.participants
+     set channel = p_channel,
+         phone = coalesce(v_phone, phone),
+         email = coalesce(v_email, email),
+         notified_assignment_at = null
+   where id = p.id;
 end $$;
 
 create or replace function public.admin_remove(p_admin text, p_pid uuid)
@@ -283,7 +329,7 @@ end $$;
 -- ---------- Permisos ----------
 revoke all on function public.create_group(text), public.get_group(text),
   public.join_group(text, text, text, text, text, text), public.admin_get(text),
-  public.admin_remove(text, uuid), public.admin_request_draw(text),
+  public.admin_remove(text, uuid), public.admin_resend(text, uuid, text, text), public.admin_request_draw(text),
   public.admin_request_reminder(text), public.me_get(text),
   public.add_wish(text, text, text), public.remove_wish(text, uuid) from public;
 
@@ -293,7 +339,7 @@ begin
     grant usage on schema public to anon;
     grant execute on function public.create_group(text), public.get_group(text),
       public.join_group(text, text, text, text, text, text), public.admin_get(text),
-      public.admin_remove(text, uuid), public.admin_request_draw(text),
+      public.admin_remove(text, uuid), public.admin_resend(text, uuid, text, text), public.admin_request_draw(text),
       public.admin_request_reminder(text), public.me_get(text),
       public.add_wish(text, text, text), public.remove_wish(text, uuid) to anon;
   end if;

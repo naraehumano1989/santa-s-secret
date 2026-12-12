@@ -3,15 +3,54 @@ import { api, appLink } from '../api.js';
 
 const CHANNEL_LABEL = { whatsapp: 'WhatsApp', sms: 'SMS', email: 'Email' };
 
-function NotificationBadge({ n }) {
+function NotificationBadge({ n, pending }) {
+  if (pending) return <span className="badge wait">⏳ envío en cola</span>;
   if (!n) return null;
   const what = n.kind === 'asignacion' ? 'aviso' : 'recordatorio';
   return n.status === 'ok' ? (
     <span className="badge ok">📨 {what} enviado</span>
   ) : (
-    <span className="badge err" title={n.detail}>
-      ⚠️ {what} falló
-    </span>
+    <span className="badge err">⚠️ {what} falló</span>
+  );
+}
+
+/** Reenvía a una persona el mensaje con su niñ@. El organizador no ve el contenido. */
+function ResendForm({ p, onSend, busy }) {
+  const [channel, setChannel] = useState(p.channel);
+  const [contact, setContact] = useState('');
+  const known = channel === 'email' ? p.hasEmail : p.hasPhone;
+
+  return (
+    <form
+      className="resend"
+      onSubmit={(e) => {
+        e.preventDefault();
+        onSend(channel, contact);
+      }}
+    >
+      <div className="segmented small-seg">
+        {Object.entries(CHANNEL_LABEL).map(([id, label]) => (
+          <button type="button" key={id} className={channel === id ? 'on' : ''} onClick={() => setChannel(id)}>
+            {label}
+          </button>
+        ))}
+      </div>
+      <input
+        type={channel === 'email' ? 'email' : 'tel'}
+        value={contact}
+        onChange={(e) => setContact(e.target.value)}
+        required={!known}
+        placeholder={
+          known
+            ? 'Dejalo vacío para usar el que dejó al anotarse'
+            : channel === 'email'
+              ? 'Email (no lo dejó al anotarse)'
+              : 'Teléfono con código de país, ej: +5491123456789'
+        }
+      />
+      <button disabled={busy}>Enviar su niñ@ a {p.name}</button>
+      <small className="muted">Le llega solo a esa persona. Vos no ves a quién le tocó.</small>
+    </form>
   );
 }
 
@@ -21,6 +60,7 @@ export default function Admin({ adminToken }) {
   const [info, setInfo] = useState('');
   const [busy, setBusy] = useState(false);
   const [copied, setCopied] = useState('');
+  const [openResend, setOpenResend] = useState(null);
 
   const load = useCallback(() => api.admin(adminToken).then(setData).catch((e) => setError(e.message)), [adminToken]);
   useEffect(() => {
@@ -28,7 +68,8 @@ export default function Admin({ adminToken }) {
   }, [load]);
 
   // Mientras el sorteo o un recordatorio está en cola, refresca cada 20 s.
-  const pending = data && ((data.drawRequestedAt && !data.drawnAt) || data.reminderRequestedAt);
+  const pending =
+    data && ((data.drawRequestedAt && !data.drawnAt) || data.reminderRequestedAt || data.participants.some((p) => p.pending));
   useEffect(() => {
     if (!pending) return;
     const id = setInterval(load, 20000);
@@ -97,23 +138,41 @@ export default function Admin({ adminToken }) {
         {data.participants.length === 0 && <p className="muted">Todavía no se anotó nadie.</p>}
         <ul className="list">
           {data.participants.map((p) => (
-            <li key={p.id}>
-              <div>
-                <strong>{p.name}</strong>
-                <div className="muted small">
-                  {CHANNEL_LABEL[p.channel]} · {p.contact}
-                  {p.lastYearName && ` · año pasado: ${p.lastYearName}`}
+            <li key={p.id} className="col">
+              <div className="row-between">
+                <div>
+                  <strong>{p.name}</strong>
+                  <div>
+                    <NotificationBadge n={p.lastNotification} pending={p.pending} />
+                  </div>
                 </div>
-                <NotificationBadge n={p.lastNotification} />
+                {!locked && (
+                  <button
+                    className="ghost danger"
+                    disabled={busy}
+                    onClick={() => run(() => api.removeParticipant(adminToken, p.id), `¿Quitar a ${p.name}?`)}
+                  >
+                    Quitar
+                  </button>
+                )}
+                {data.drawnAt && (
+                  <button className="ghost" onClick={() => setOpenResend(openResend === p.id ? null : p.id)}>
+                    {openResend === p.id ? 'Cerrar' : 'Reenviar su niñ@'}
+                  </button>
+                )}
               </div>
-              {!locked && (
-                <button
-                  className="ghost danger"
-                  disabled={busy}
-                  onClick={() => run(() => api.removeParticipant(adminToken, p.id), `¿Quitar a ${p.name}?`)}
-                >
-                  Quitar
-                </button>
+              {data.drawnAt && openResend === p.id && (
+                <ResendForm
+                  p={p}
+                  busy={busy}
+                  onSend={(channel, contact) =>
+                    run(
+                      () => api.resend(adminToken, p.id, channel, contact),
+                      null,
+                      `Listo: el mensaje para ${p.name} quedó en cola.`
+                    ).then(() => setOpenResend(null))
+                  }
+                />
               )}
             </li>
           ))}
