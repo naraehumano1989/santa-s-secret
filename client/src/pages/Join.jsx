@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react';
 import { api } from '../api.js';
 import { navigate } from '../App.jsx';
+import WhatsAppJoin from '../WhatsAppJoin.jsx';
 
 const CHANNELS = [
   { id: 'whatsapp', label: 'WhatsApp' },
@@ -13,6 +14,7 @@ export default function Join({ groupId }) {
   const [form, setForm] = useState({ name: '', channel: 'whatsapp', phone: '', email: '', lastYearName: '' });
   const [error, setError] = useState('');
   const [busy, setBusy] = useState(false);
+  const [waConfirmed, setWaConfirmed] = useState(false);
 
   useEffect(() => {
     api.getGroup(groupId).then(setGroup).catch((e) => setError(e.message));
@@ -22,6 +24,10 @@ export default function Join({ groupId }) {
 
   const submit = async (e) => {
     e.preventDefault();
+    if (form.channel === 'whatsapp' && !waConfirmed) {
+      setError('Antes de anotarte, mandá el mensaje de WhatsApp del recuadro y marcá la casilla.');
+      return;
+    }
     setBusy(true);
     setError('');
     try {
@@ -89,6 +95,8 @@ export default function Join({ groupId }) {
             <small className="muted">Argentina: +549 + código de área sin 0 + número sin 15.</small>
           </label>
         )}
+
+        {form.channel === 'whatsapp' && <WhatsAppJoin confirmed={waConfirmed} onConfirm={setWaConfirmed} />}
 
         <label>
           ¿Quién fue tu niñ@ el año pasado? <span className="muted">(opcional)</span>

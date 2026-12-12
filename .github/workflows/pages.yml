@@ -32,6 +32,8 @@ jobs:
         env:
           VITE_SUPABASE_URL: ${{ vars.SUPABASE_URL }}
           VITE_SUPABASE_KEY: ${{ vars.SUPABASE_PUBLISHABLE_KEY }}
+          VITE_WA_SANDBOX_NUMBER: ${{ vars.WA_SANDBOX_NUMBER }}
+          VITE_WA_SANDBOX_CODE: ${{ vars.WA_SANDBOX_CODE }}
         run: |
           npm ci
           npm run build

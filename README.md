@@ -66,7 +66,7 @@ El worker arranca solo. Para probarlo sin esperar: **Actions → "Sorteos y reco
 
 ## WhatsApp con Twilio
 
-- **Pruebas**: usá el *Sandbox* de WhatsApp. Cada participante tiene que mandar primero `join <código>` al número del sandbox.
+- **Pruebas**: usá el *Sandbox* de WhatsApp. Cada participante tiene que mandar primero `join <código>` al número del sandbox. La página de inscripción lo pide con un QR y un botón que abren WhatsApp con el mensaje escrito. Si cambia el código, cargá las variables `WA_SANDBOX_CODE` (ej. `join more-species`) y `WA_SANDBOX_NUMBER` y volvé a publicar.
 - **Producción**: registrá un remitente de WhatsApp Business y creá **dos plantillas** (Content Templates) con estas variables: `{{1}}` santa, `{{2}}` niñ@, `{{3}}` link.
   - Asignación: `🎅 ¡Hola {{1}}! Tu niñ@ bueno invisible es {{2}}. Mirá su lista de deseos: {{3}}`
   - Recordatorio: `🎄 {{1}}, te recordamos que tu niñ@ es {{2}}. Su lista actualizada e ideas: {{3}}`

@@ -76,3 +76,14 @@ code { background: #f6eee5; padding: 8px 10px; border-radius: 8px; font-size: 0.
 .badge { display: inline-block; margin-top: 4px; font-size: 0.75rem; padding: 2px 8px; border-radius: 999px; }
 .badge.ok { background: #e6f4ec; color: var(--green); }
 .badge.err { background: #fdeceA; color: var(--red); cursor: help; }
+
+.wa-join { border: 1px solid #b7e3c8; background: #f1faf4; border-radius: 12px; padding: 14px; display: flex; flex-direction: column; gap: 10px; }
+.wa-title { margin: 0; font-weight: 700; color: var(--green); }
+.wa-join p { margin: 0; }
+.wa-row { display: flex; gap: 14px; align-items: center; flex-wrap: wrap; }
+.wa-qr { width: 140px; height: 140px; border-radius: 8px; border: 1px solid var(--line); background: #fff; }
+.wa-actions { display: flex; flex-direction: column; gap: 8px; flex: 1; min-width: 160px; }
+.wa-btn { background: #25d366; color: #0b3d1f; }
+.wa-btn:hover { background: #1ebe5a; }
+.check { flex-direction: row; align-items: center; gap: 8px; font-weight: 600; font-size: 0.9rem; }
+.check input { width: 18px; height: 18px; }
