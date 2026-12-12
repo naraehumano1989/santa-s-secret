@@ -15,6 +15,9 @@ const mailer = env.SMTP_HOST
     })
   : null;
 
+/** En Argentina los SMS a celulares van sin el 9 (+54 11...), aunque WhatsApp sí lo usa (+54 9 11...). */
+export const smsNumber = (phone) => (phone || '').replace(/^\+549(\d{10})$/, '+54$1');
+
 export const simulationInfo = () => ({ twilio: !twilioClient, email: !mailer });
 
 /**
@@ -46,7 +49,7 @@ export async function send(db, p, msg) {
       }
       detail = (await twilioClient.messages.create(params)).sid;
     } else {
-      detail = (await twilioClient.messages.create({ from: env.TWILIO_SMS_FROM, to: p.phone, body: msg.text })).sid;
+      detail = (await twilioClient.messages.create({ from: env.TWILIO_SMS_FROM, to: smsNumber(p.phone), body: msg.text })).sid;
     }
   } catch (err) {
     status = 'error';
