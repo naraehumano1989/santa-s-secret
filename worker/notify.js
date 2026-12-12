@@ -11,7 +11,7 @@ const mailer = env.SMTP_HOST
       host: env.SMTP_HOST,
       port: Number(env.SMTP_PORT || 587),
       secure: Number(env.SMTP_PORT) === 465,
-      auth: env.SMTP_USER ? { user: env.SMTP_USER, pass: env.SMTP_PASS } : undefined,
+      auth: env.SMTP_USER ? { user: env.SMTP_USER.trim(), pass: (env.SMTP_PASS || '').replace(/\s+/g, '') } : undefined,
     })
   : null;
 
