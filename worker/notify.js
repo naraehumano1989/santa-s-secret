@@ -1,0 +1,64 @@
+import twilio from 'twilio';
+import nodemailer from 'nodemailer';
+
+const env = process.env;
+
+const twilioClient =
+  env.TWILIO_ACCOUNT_SID && env.TWILIO_AUTH_TOKEN ? twilio(env.TWILIO_ACCOUNT_SID, env.TWILIO_AUTH_TOKEN) : null;
+
+const mailer = env.SMTP_HOST
+  ? nodemailer.createTransport({
+      host: env.SMTP_HOST,
+      port: Number(env.SMTP_PORT || 587),
+      secure: Number(env.SMTP_PORT) === 465,
+      auth: env.SMTP_USER ? { user: env.SMTP_USER, pass: env.SMTP_PASS } : undefined,
+    })
+  : null;
+
+export const simulationInfo = () => ({ twilio: !twilioClient, email: !mailer });
+
+/**
+ * Envía un mensaje a un participante por su canal y lo registra en notifications.
+ * Sin credenciales, imprime el mensaje en el log (modo simulación).
+ */
+export async function send(db, p, msg) {
+  let status = 'ok';
+  let detail;
+  try {
+    if (p.channel === 'email') {
+      if (!mailer) {
+        console.log(`\n[SIMULACIÓN email → ${p.email}] ${msg.subject}\n${msg.text}\n`);
+        detail = 'simulado';
+      } else {
+        detail = (await mailer.sendMail({ from: env.SMTP_FROM, to: p.email, subject: msg.subject, text: msg.text }))
+          .messageId;
+      }
+    } else if (!twilioClient) {
+      console.log(`\n[SIMULACIÓN ${p.channel} → ${p.phone}]\n${msg.text}\n`);
+      detail = 'simulado';
+    } else if (p.channel === 'whatsapp') {
+      const params = { from: `whatsapp:${env.TWILIO_WHATSAPP_FROM}`, to: `whatsapp:${p.phone}` };
+      if (msg.templateSid) {
+        params.contentSid = msg.templateSid;
+        params.contentVariables = JSON.stringify(msg.vars || {});
+      } else {
+        params.body = msg.text;
+      }
+      detail = (await twilioClient.messages.create(params)).sid;
+    } else {
+      detail = (await twilioClient.messages.create({ from: env.TWILIO_SMS_FROM, to: p.phone, body: msg.text })).sid;
+    }
+  } catch (err) {
+    status = 'error';
+    detail = err.message;
+    console.error(`⚠️  Error enviando a ${p.name}: ${err.message}`);
+  }
+
+  await db.query('insert into notifications (participant_id, kind, status, detail) values ($1, $2, $3, $4)', [
+    p.id,
+    msg.kind,
+    status,
+    detail,
+  ]);
+  return status === 'ok';
+}

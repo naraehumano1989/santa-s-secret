@@ -1,0 +1,56 @@
+name: Sorteos y recordatorios
+
+on:
+  schedule:
+    - cron: '*/15 * * * *' # cada 15 min (GitHub puede demorarlo unos minutos)
+  workflow_dispatch: # botón "Run workflow" para correrlo a mano
+
+permissions:
+  contents: read
+  actions: write # lo usa keepalive para que GitHub no apague el cron por inactividad
+
+concurrency:
+  group: worker
+  cancel-in-progress: false
+
+jobs:
+  run:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: worker/package-lock.json
+
+      - name: Instalar
+        working-directory: worker
+        run: npm ci --omit=dev
+
+      - name: Sortear, avisar y recordar
+        working-directory: worker
+        env:
+          DATABASE_URL: ${{ secrets.DATABASE_URL }}
+          BASE_URL: ${{ vars.BASE_URL }}
+          REMINDER_MONTHS: ${{ vars.REMINDER_MONTHS }}
+          REMINDER_DAY: ${{ vars.REMINDER_DAY }}
+          REMINDER_HOUR: ${{ vars.REMINDER_HOUR }}
+          TWILIO_ACCOUNT_SID: ${{ secrets.TWILIO_ACCOUNT_SID }}
+          TWILIO_AUTH_TOKEN: ${{ secrets.TWILIO_AUTH_TOKEN }}
+          TWILIO_WHATSAPP_FROM: ${{ secrets.TWILIO_WHATSAPP_FROM }}
+          TWILIO_SMS_FROM: ${{ secrets.TWILIO_SMS_FROM }}
+          TWILIO_TPL_ASIGNACION: ${{ secrets.TWILIO_TPL_ASIGNACION }}
+          TWILIO_TPL_RECORDATORIO: ${{ secrets.TWILIO_TPL_RECORDATORIO }}
+          SMTP_HOST: ${{ secrets.SMTP_HOST }}
+          SMTP_PORT: ${{ secrets.SMTP_PORT }}
+          SMTP_USER: ${{ secrets.SMTP_USER }}
+          SMTP_PASS: ${{ secrets.SMTP_PASS }}
+          SMTP_FROM: ${{ secrets.SMTP_FROM }}
+        run: node run.js
+
+      # En repos públicos GitHub apaga los workflows programados tras 60 días sin actividad.
+      # Esto lo mantiene vivo (los recordatorios van de junio a diciembre).
+      - uses: gautamkrishnar/keepalive-workflow@v2
