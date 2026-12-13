@@ -1,17 +1,17 @@
 import { useEffect, useState } from 'react';
-import { api } from '../api.js';
+import { api, whatsappEnabled } from '../api.js';
 import { navigate } from '../App.jsx';
 import WhatsAppJoin from '../WhatsAppJoin.jsx';
 
 const CHANNELS = [
-  { id: 'whatsapp', label: 'WhatsApp' },
+  ...(whatsappEnabled ? [{ id: 'whatsapp', label: 'WhatsApp' }] : []),
   { id: 'sms', label: 'SMS' },
   { id: 'email', label: 'Email' },
 ];
 
 export default function Join({ groupId }) {
   const [group, setGroup] = useState(null);
-  const [form, setForm] = useState({ name: '', channel: 'whatsapp', phone: '', email: '', lastYearName: '' });
+  const [form, setForm] = useState({ name: '', channel: CHANNELS[0].id, phone: '', email: '', lastYearName: '' });
   const [error, setError] = useState('');
   const [busy, setBusy] = useState(false);
   const [waConfirmed, setWaConfirmed] = useState(false);

@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useState } from 'react';
-import { api, appLink } from '../api.js';
+import { api, appLink, whatsappEnabled } from '../api.js';
 
 const CHANNEL_LABEL = { whatsapp: 'WhatsApp', sms: 'SMS', email: 'Email' };
 
@@ -17,7 +17,8 @@ function NotificationBadge({ n, pending, reroll }) {
 
 /** Reenvía a una persona el mensaje con su niñ@. El organizador no ve el contenido. */
 function ResendForm({ p, onSend, busy }) {
-  const [channel, setChannel] = useState(p.channel);
+  const channels = Object.entries(CHANNEL_LABEL).filter(([id]) => whatsappEnabled || id !== 'whatsapp');
+  const [channel, setChannel] = useState(channels.some(([id]) => id === p.channel) ? p.channel : 'sms');
   const [contact, setContact] = useState('');
   const known = channel === 'email' ? p.hasEmail : p.hasPhone;
 
@@ -30,7 +31,7 @@ function ResendForm({ p, onSend, busy }) {
       }}
     >
       <div className="segmented small-seg">
-        {Object.entries(CHANNEL_LABEL).map(([id, label]) => (
+        {channels.map(([id, label]) => (
           <button type="button" key={id} className={channel === id ? 'on' : ''} onClick={() => setChannel(id)}>
             {label}
           </button>

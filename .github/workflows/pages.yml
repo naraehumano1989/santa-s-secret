@@ -34,6 +34,7 @@ jobs:
           VITE_SUPABASE_KEY: ${{ vars.SUPABASE_PUBLISHABLE_KEY }}
           VITE_WA_SANDBOX_NUMBER: ${{ vars.WA_SANDBOX_NUMBER }}
           VITE_WA_SANDBOX_CODE: ${{ vars.WA_SANDBOX_CODE }}
+          VITE_WHATSAPP_ENABLED: ${{ vars.WHATSAPP_ENABLED }}
         run: |
           npm ci
           npm run build

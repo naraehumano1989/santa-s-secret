@@ -4,6 +4,9 @@ const KEY = import.meta.env.VITE_SUPABASE_KEY || '';
 
 export const isConfigured = Boolean(URL && KEY);
 
+// WhatsApp queda apagado hasta tener un remitente aprobado por Meta. Se prende con la variable de Actions WHATSAPP_ENABLED=true.
+export const whatsappEnabled = import.meta.env.VITE_WHATSAPP_ENABLED === 'true';
+
 async function rpc(fn, args = {}) {
   const res = await fetch(`${URL}/rest/v1/rpc/${fn}`, {
     method: 'POST',
